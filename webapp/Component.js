@@ -31,9 +31,9 @@ sap.ui.define([
                 this.setModel(new JSONModel({
                     role: sRole,
                     isSupervisor: sRole === "SUP",
-                    isQC: sRole !== "SUP"
+                    isPM: sRole === "PM",
+                    isQC: sRole !== "SUP" && sRole !== "PM"
                 }), "appMode");
-
 
                 // enable routing
                 this.getRouter().initialize();

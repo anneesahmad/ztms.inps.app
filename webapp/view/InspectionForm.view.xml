@@ -126,8 +126,8 @@
                         <Label
                             id="supremarksform"
                             text="Supervisor Remarks"
+                            visible="{= ${appMode>/isSupervisor} || ${appMode>/isPM} || (${appMode>/isQC} &amp;&amp; (${status} === 'V' || ${statusText} === 'Reverted')) }"
                         />
-
 
                         <!-- Supervisor types the remarks here -->
                         <TextArea
@@ -139,143 +139,131 @@
                             visible="{appMode>/isSupervisor}"
                             liveChange=".onSupRemarksLiveChange"
                         />
-                        
+
                         <!-- QC users only read the supervisor's remarks (e.g. after a return/reject) -->
-                        <Text
+                        <!-- <Text
                             id="supremarkstext"
                             text="{supRemarks}"
                             visible="{= ${appMode>/isQC} &amp;&amp; !!${supRemarks} }"
+                        /> -->
+                        <!-- <Text
+                            id="supremarkstext"
+                            text="{supRemarks}"
+                            visible="{= ${appMode>/isSupervisor} || ${appMode>/isPM} }"
+                        /> -->
+                        <Text
+                            id="supremarkstext"
+                            text="{supRemarks}"
+                            visible="{= ${appMode>/isQC} &amp;&amp; (${status} === 'V' || ${statusText} === 'Reverted') }"
                         />
                     </f:content>
                 </f:SimpleForm>
+
                 <f:SimpleForm
-                    id="SimpleFormSample2"
+                    id="SimpleFormResults"
                     width="auto"
                     class="sapUiSmallMargin"
                 >
                     <f:content>
                         <Table
-                            id="sampledataTable"
-                            items="{sampleModel>/}"
+                            id="resultsTable"
+                            items="{payload>/to_inspLabRes}"
                             width="100%"
                             growing="true"
                             growingThreshold="100"
-                            growingScrollToLoad="true"
                             class="sapUiSmallMarginTop"
-                            mode="{= ${appMode>/isSupervisor} ? 'None' : 'Delete' }"
-                            delete=".onDeleteSample"
                         >
                             <headerToolbar>
-                                <OverflowToolbar id="sampledataTabTool">
+                                <OverflowToolbar id="resultsTabTool">
                                     <Title
-                                        id="sampledataTabTitle"
-                                        text="Sample List"
+                                        id="resultsTabTitle"
+                                        text="Inspection Results"
                                         level="H5"
-                                    />
-                                    <ToolbarSpacer id="toolbarSpacer2" />
-                                    <Button
-                                        id="btncreate"
-                                        text="Create"
-                                        icon="sap-icon://add"
-                                        visible="{appMode>/isQC}"
-                                        press=".onCreateSample"
                                     />
                                 </OverflowToolbar>
                             </headerToolbar>
 
                             <columns>
                                 <Column
-                                    id="srno"
-                                    width="auto"
+                                    id="resSrCol"
+                                    width="5rem"
                                 >
                                     <Text
-                                        id="srnotxt"
+                                        id="resSrTxt"
                                         text="Sr#"
                                     />
                                 </Column>
-                                <Column
-                                    id="qtycol"
-                                    width="auto"
-                                >
+                                <Column id="resCharCol">
                                     <Text
-                                        id="qtytxt"
-                                        text="Quantity"
+                                        id="resCharTxt"
+                                        text="Inspection Characteristics"
                                     />
                                 </Column>
-                                <Column
-                                    id="Personcol"
-                                    width="auto"
-                                >
+
+                                <Column id="resVendorCol">
                                     <Text
-                                        id="persontxt"
-                                        text="Person"
+                                        id="resVendorTxt"
+                                        text="Vendor Results"
                                     />
                                 </Column>
-                                <Column
-                                    id="Datecol"
-                                    width="auto"
-                                >
+                                <Column id="resTypeCol">
                                     <Text
-                                        id="datetxt"
-                                        text="Date"
+                                        id="resTypeTxt"
+                                        text="Type"
                                     />
                                 </Column>
-                                <Column
-                                    id="timecol"
-                                    width="auto"
-                                >
+                                <Column id="resQcCol">
                                     <Text
-                                        id="timetxt"
-                                        text="Time"
+                                        id="resQcTxt"
+                                        text="QC Result Quantitative"
                                     />
                                 </Column>
-                                <Column
-                                    id="statuscol"
-                                    width="auto"
-                                >
+                                <Column id="resQualCol">
                                     <Text
-                                        id="statustxt"
-                                        text="Status"
+                                        id="resQualTxt"
+                                        text="QC Result Qualitative"
                                     />
                                 </Column>
                             </columns>
 
                             <items>
-                                <ColumnListItem
-                                    id="ColItem"
-                                    type="Active"
-                                    press=".onEditSample"
-                                >
+                                <ColumnListItem id="resItem">
                                     <cells>
                                         <Text
-                                            id="srnotxtfld"
-                                            text="{= ${sampleModel>sampleNo} || 'New' }"
+                                            id="resSrFld"
+                                            text="{payload>micSeq}"
                                         />
                                         <Text
-                                            id="qtytxtfld"
-                                            text="{sampleModel>sampleQty}"
+                                            id="resCharFld"
+                                            text="{payload>micCode} - {payload>micText}"
+                                        />
+
+                                        <Text
+                                            id="resVendorFld"
+                                            text="{path: 'payload>micCode', formatter: '.formatVendor'}"
                                         />
                                         <Text
-                                            id="persontxtfld"
-                                            text="{sampleModel>creaUser}"
+                                            id="resTypeFld"
+                                            text="{= ${payload>quanFlg} === 'X' ? 'Quantitative' : 'Qualitative' }"
                                         />
-                                        <Text
-                                            id="datetxtfld"
-                                            text="{
-                                          path: 'sampleModel>creaDate',
-                                          type: 'sap.ui.model.type.Date',
-                                          formatOptions: { style: 'medium', UTC: true }
-                                      }"
+                                        <Input
+                                            id="resQcFld"
+                                            type="Number"
+                                            value="{payload>quanRes}"
+                                            editable="{= ${appMode>/isQC} &amp;&amp; ${payload>quanFlg} === 'X' }"
+                                            valueState="{= ${payload>qcError} ? 'Error' : 'None' }"
+                                            valueStateText="Required"
+                                            liveChange=".onQcLiveChange"
                                         />
-                                        <Text
-                                            id="timetxtfld"
-                                            text="{path: 'sampleModel>creaTime', type: 'sap.ui.model.odata.type.Time', formatOptions: { style: 'medium', UTC: true }}"
-                                        />
-                                        <ObjectStatus
-                                            id="statustxtfld"
-                                            text="{= ${sampleModel>delFlg} === 'X' ? 'Deleted' : 'Created' }"
-                                            icon="{= ${sampleModel>delFlg} === 'X' ? 'sap-icon://delete' : 'sap-icon://accept' }"
-                                            state="{= ${sampleModel>delFlg} === 'X' ? 'Error' : 'Success' }"
+                                        <Input
+                                            id="resQualFld"
+                                            value="{payload>qualRes}"
+                                            editable="{= ${appMode>/isQC} &amp;&amp; ${payload>quanFlg} !== 'X' }"
+                                            showValueHelp="true"
+                                            valueHelpOnly="true"
+                                            valueHelpRequest=".onQualValueHelp"
+                                            valueState="{= ${payload>qualError} ? 'Error' : 'None' }"
+                                            valueStateText="Required"
                                         />
                                     </cells>
                                 </ColumnListItem>
@@ -322,6 +310,20 @@
                     type="Default"
                     visible="{appMode>/isSupervisor}"
                     press=".onReturn"
+                />
+                <Button
+                    id="pmAcceptBtn"
+                    text="Accept"
+                    type="Accept"
+                    visible="{appMode>/isPM}"
+                    press=".onPMAccept"
+                />
+                <Button
+                    id="pmRejectBtn"
+                    text="Reject"
+                    type="Reject"
+                    visible="{appMode>/isPM}"
+                    press=".onPMReject"
                 />
             </OverflowToolbar>
         </footer>

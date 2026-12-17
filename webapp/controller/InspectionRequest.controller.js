@@ -50,6 +50,9 @@ function (Controller, JSONModel, Filter, FilterOperator, MessageToast, MessageBo
             var aFilters;
             if (oMode.isSupervisor) {
                 aFilters = [new Filter("status", FilterOperator.EQ, "S")];
+            } else if (oMode.isPM) {
+                // Submitted to Plant Manager (change status code here if it changes)
+                aFilters = [new Filter("status", FilterOperator.EQ, "F")];
             } else {
                 // QC: pending (P) or returned (V)
                 aFilters = [new Filter({
@@ -57,7 +60,7 @@ function (Controller, JSONModel, Filter, FilterOperator, MessageToast, MessageBo
                         new Filter("status", FilterOperator.EQ, "P"),
                         new Filter("status", FilterOperator.EQ, "V")
                     ],
-                    and: false   // OR
+                    and: false
                 })];
             }
 

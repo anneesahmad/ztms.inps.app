@@ -32,7 +32,7 @@ server:
         backend:
           - path: /sap
             url: https://vhnsdds4ci.sap.nishatsutas.com:44300
-            client: '110'
+            client: '120'
             authenticationType: basic
     - name: sap-fe-mockserver
       beforeMiddleware: csp
