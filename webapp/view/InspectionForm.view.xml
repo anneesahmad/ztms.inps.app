@@ -200,10 +200,22 @@
                                     />
                                 </Column>
 
-                                <Column id="resVendorCol">
+                                <Column
+                                    id="resVendorCol"
+                                    visible="{= ${appMode>/isSupervisor} || ${appMode>/isPM} }"
+                                >
                                     <Text
                                         id="resVendorTxt"
-                                        text="Vendor Results"
+                                        text="Vendor Quan Results"
+                                    />
+                                </Column>
+                                <Column
+                                    id="resVendorqualCol"
+                                    visible="{= ${appMode>/isSupervisor} || ${appMode>/isPM} }"
+                                >
+                                    <Text
+                                        id="resVendorqualTxt"
+                                        text="Vendor Qual Results"
                                     />
                                 </Column>
                                 <Column id="resTypeCol">
@@ -212,6 +224,20 @@
                                         text="Type"
                                     />
                                 </Column>
+
+                                <Column id="lowerLimitCol">
+                                    <Text
+                                        id="lowerLimitTxt"
+                                        text="Lower Limit"
+                                    />
+                                </Column>
+                                <Column id="upperLimitCol">
+                                    <Text
+                                        id="upperLimitTxt"
+                                        text="Upper Limit"
+                                    />
+                                </Column>
+
                                 <Column id="resQcCol">
                                     <Text
                                         id="resQcTxt"
@@ -222,6 +248,25 @@
                                     <Text
                                         id="resQualTxt"
                                         text="QC Result Qualitative"
+                                    />
+                                </Column>
+
+                                <Column
+                                    id="valuationCol"
+                                    visible="{= ${appMode>/isSupervisor} || ${appMode>/isPM} }"
+                                >
+                                    <Text
+                                        id="valuationTxt"
+                                        text="Valuation"
+                                    />
+                                </Column>
+                                <Column
+                                    id="quanresdiffCol"
+                                    visible="{= ${appMode>/isSupervisor} || ${appMode>/isPM} }"
+                                >
+                                    <Text
+                                        id="quanresdiffTxt"
+                                        text="Vendor Deviation"
                                     />
                                 </Column>
                             </columns>
@@ -242,10 +287,24 @@
                                             id="resVendorFld"
                                             text="{path: 'payload>micCode', formatter: '.formatVendor'}"
                                         />
+                                        <!-- Vendor Qual Results (was text=" ") -->
+                                        <Text
+                                            id="resVendorqualFld"
+                                            text="{path: 'payload>micCode', formatter: '.formatVendorQual'}"
+                                        />
                                         <Text
                                             id="resTypeFld"
                                             text="{= ${payload>quanFlg} === 'X' ? 'Quantitative' : 'Qualitative' }"
                                         />
+                                        <Text
+                                            id="lowerLimitFld"
+                                            text="{payload>lowerVal}"
+                                        />
+                                        <Text
+                                            id="upperLimitFld"
+                                            text="{payload>upperVal}"
+                                        />
+
                                         <Input
                                             id="resQcFld"
                                             type="Number"
@@ -255,15 +314,39 @@
                                             valueStateText="Required"
                                             liveChange=".onQcLiveChange"
                                         />
-                                        <Input
-                                            id="resQualFld"
-                                            value="{payload>qualRes}"
-                                            editable="{= ${appMode>/isQC} &amp;&amp; ${payload>quanFlg} !== 'X' }"
-                                            showValueHelp="true"
-                                            valueHelpOnly="true"
-                                            valueHelpRequest=".onQualValueHelp"
-                                            valueState="{= ${payload>qualError} ? 'Error' : 'None' }"
-                                            valueStateText="Required"
+                                        <!-- QC Result Qualitative cell -->
+                                        <HBox id="resQualBox">
+                                            <Input
+                                                id="resQualFld"
+                                                value="{payload>qualRes}"
+                                                description="{payload>qualResText}"
+                                                visible="{= ${appMode>/isQC} &amp;&amp; ${payload>quanFlg} !== 'X' }"
+                                                showValueHelp="true"
+                                                valueHelpOnly="true"
+                                                valueHelpRequest=".onQualValueHelp"
+                                                valueState="{= ${payload>qualError} ? 'Error' : 'None' }"
+                                                valueStateText="Required"
+                                            />
+                                            <Text
+                                                id="resQualTxtFld"
+                                                text="{= ${payload>quanFlg} !== 'X' ? (${payload>qualRes} + (${payload>qualResText} ? ' (' + ${payload>qualResText} + ')' : '')) : '' }"
+                                                visible="{= !(${appMode>/isQC} &amp;&amp; ${payload>quanFlg} !== 'X') }"
+                                            />
+                                        </HBox>
+
+                                        <ObjectStatus
+                                            id="valuationFld"
+                                            text="{= ${payload>valuation} === 'A' ? 'Accepted' : (${payload>valuation} ? 'Failed' : 'Pending') }"
+                                            icon="{= ${payload>valuation} === 'A' ? 'sap-icon://accept' : (${payload>valuation} ? 'sap-icon://decline' : 'sap-icon://pending') }"
+                                            state="{= ${payload>valuation} === 'A' ? 'Success' : (${payload>valuation} ? 'Error' : 'None') }"
+                                        />
+
+                                        <!-- Vendor Deviation -->
+                                        <ObjectStatus
+                                            id="quanresdiffFld"
+                                            text="{= ${payload>venDev} === 'O' ? 'OK' : (${payload>venDev} === 'N' ? 'Not OK' : '') }"
+                                            icon="{= ${payload>venDev} === 'O' ? 'sap-icon://accept' : (${payload>venDev} === 'N' ? 'sap-icon://decline' : '') }"
+                                            state="{= ${payload>venDev} === 'O' ? 'Success' : (${payload>venDev} === 'N' ? 'Error' : 'None') }"
                                         />
                                     </cells>
                                 </ColumnListItem>

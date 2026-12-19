@@ -90,7 +90,11 @@
                 <Property Name="upperVal" Type="Edm.Double" sap:label="Upper Specif. Limit" sap:quickinfo="Upper Specification Limit"/>
                 <Property Name="lowerVal" Type="Edm.Double" sap:label="Lower Specif. Limit" sap:quickinfo="Lower Specification Limit"/>
                 <Property Name="codeGroup" Type="Edm.String" MaxLength="8" sap:display-format="UpperCase" sap:label="Code group/sel. set" sap:quickinfo="Assigned Code Group or Selected Set"/>
+                <Property Name="valuation" Type="Edm.String" MaxLength="1" sap:display-format="UpperCase" sap:label="Valuation" sap:quickinfo="Inspection Result Valuation"/>
+                <Property Name="venDev" Type="Edm.String" MaxLength="1" sap:display-format="UpperCase" sap:label="Dyn. mod. valuation" sap:quickinfo="Valuation of the Characteristic for Dynamic Modification"/>
                 <Property Name="qualRes" Type="Edm.String" MaxLength="4" sap:display-format="UpperCase" sap:label="Code"/>
+                <Property Name="qualResText" Type="Edm.String" MaxLength="40" sap:label="Short Text for Code"/>
+                <Property Name="tolerance" Type="Edm.Decimal" Precision="5" Scale="2"/>
                 <Property Name="workID" Type="Edm.String" MaxLength="8" sap:display-format="NonNegative" sap:label="Object ID" sap:quickinfo="Object ID of the resource"/>
                 <Property Name="workCenter" Type="Edm.String" MaxLength="8" sap:display-format="UpperCase" sap:label="Work Center"/>
             </EntityType>

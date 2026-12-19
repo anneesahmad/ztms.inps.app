@@ -63,20 +63,45 @@ sap.ui.define([
             })
                 .then(function (oData) {
                     var oPayload = that._clean(oData);
-
                     oPayload.to_inspLabRes = ((oData.to_inspLabRes && oData.to_inspLabRes.results) || [])
-                        .map(function (o) { return that._clean(o); })
+                        .map(function (o) {
+                            var r = that._clean(o);
+                            r.quanRes = that._num(r.quanRes);
+                            r.upperVal = that._num(r.upperVal);
+                            r.lowerVal = that._num(r.lowerVal);
+                            return r;
+                        })
                         .sort(function (x, y) { return x.micSeq.localeCompare(y.micSeq); });
 
                     oPayload.to_inspVenRes = ((oData.to_inspVenRes && oData.to_inspVenRes.results) || [])
-                        .map(function (o) { return that._clean(o); });
+                        .map(function (o) {
+                            var r = that._clean(o);
+                            r.quanRes = that._num(r.quanRes);
+                            return r;
+                        });
 
+                    // oPayload.to_inspLabRes = ((oData.to_inspLabRes && oData.to_inspLabRes.results) || [])
+                    //     .map(function (o) { return that._clean(o); })
+                    //     .sort(function (x, y) { return x.micSeq.localeCompare(y.micSeq); });
+
+                    // oPayload.to_inspVenRes = ((oData.to_inspVenRes && oData.to_inspVenRes.results) || [])
+                    //     .map(function (o) { return that._clean(o); });
+                    oPayload.to_inspLabRes.forEach(function (r) {
+                        r.venDev = that._calcVenDev(r, oPayload.to_inspVenRes);
+                    });
                     oView.getModel("payload").setData(oPayload);
                 })
                 .catch(function (oError) {
                     MessageBox.error("Failed to load inspection data: " + ((oError && oError.message) || ""));
                 })
                 .finally(function () { oView.setBusy(false); });
+        },
+
+        // Edm.Double arrives as a string like "6.6500000000000004E0"; convert to a number
+        _num: function (v) {
+            if (v === null || v === undefined || String(v).trim() === "") { return v; }
+            var n = Number(v);
+            return isNaN(n) ? v : Number(n.toFixed(2));   // up to 2 decimals: 6.65, 500, 42.5, 0.15
         },
 
         _onRouteMatched: function (oEvent) {
@@ -154,14 +179,22 @@ sap.ui.define([
             this.getOwnerComponent().getRouter().navTo("RouteInspectionRequest");
         },
 
+        // onQcLiveChange: function (oEvent) {
+        //     var oCtx = oEvent.getSource().getBindingContext("payload");
+        //     if (oCtx) { oCtx.getModel().setProperty(oCtx.getPath() + "/qcError", false); }
+        // },
         onQcLiveChange: function (oEvent) {
             var oCtx = oEvent.getSource().getBindingContext("payload");
-            if (oCtx) { oCtx.getModel().setProperty(oCtx.getPath() + "/qcError", false); }
+            if (!oCtx) { return; }
+            var oModel = oCtx.getModel(), sPath = oCtx.getPath();
+            oModel.setProperty(sPath + "/qcError", false);
+            oModel.setProperty(sPath + "/venDev",
+                this._calcVenDev(oCtx.getObject(), oModel.getProperty("/to_inspVenRes"), oEvent.getParameter("value")));
         },
- 
 
        // Deep structure: header -> to_inspLabRes[] + to_inspVenRes[]
         _buildSavePayload: function () {
+            var that = this;
             var oData = this.getView().getModel("payload").getData();
             var oPayload = Object.assign({}, oData);          // header fields as received
 
@@ -184,6 +217,7 @@ sap.ui.define([
                 } else {
                     o.qualRes = r.qualRes || "";                  // qualitative row, code from value help
                 }
+                o.venDev = that._calcVenDev(r, oData.to_inspVenRes);   // "O" / "N" / ""
                 return o;
             });
 
@@ -357,6 +391,9 @@ sap.ui.define([
                         var oModel = this.getView().getModel("payload");
                         oModel.setProperty(this._sQualPath, oItem.getTitle());
                         oModel.setProperty(this._sQualPath.replace("/qualRes", "/qualError"), false);
+                        var sRow = this._sQualPath.replace("/qualRes", "");
+                        oModel.setProperty(sRow + "/venDev",
+                            this._calcVenDev(oModel.getProperty(sRow), oModel.getProperty("/to_inspVenRes")));
                     }.bind(this)
                 });
                 this.getView().addDependent(this._oQualDialog);
@@ -378,6 +415,38 @@ sap.ui.define([
                 }));
             }
             this._oQualDialog.getBinding("items").filter(new Filter({ filters: aFilters, and: true }));
+        },
+
+        // Vendor qualitative result(s) for the row's micCode
+        formatVendorQual: function (sMicCode) {
+            var aVen = this.getView().getModel("payload").getProperty("/to_inspVenRes") || [];
+            var sCode = String(sMicCode || "").trim().toUpperCase();
+            return aVen.filter(function (v) {
+                return String(v.micCode || "").trim().toUpperCase() === sCode;
+            }).map(function (v) { return v.qualRes; }).join(", ");
+        },
+
+        // returns "O" (ok), "N" (not ok) or "" (not comparable yet)
+        _calcVenDev: function (r, aVen, vQuan) {
+            var sCode = String(r.micCode || "").trim().toUpperCase();
+            var oVen = (aVen || []).filter(function (v) {
+                return String(v.micCode || "").trim().toUpperCase() === sCode;
+            })[0];
+            if (!oVen) { return ""; }
+
+            var fEmpty = function (v) { return v === undefined || v === null || String(v).trim() === ""; };
+
+            if (String(r.quanFlg || "").trim().toUpperCase() === "X") {
+                var vLab = vQuan !== undefined ? vQuan : r.quanRes;
+                if (fEmpty(vLab) || fEmpty(oVen.quanRes)) { return ""; }
+                var fLab = Number(vLab), fVen = Number(oVen.quanRes), fTol = Number(r.tolerance) || 0;
+                var fDev = fVen === 0 ? (fLab === 0 ? 0 : Infinity)
+                                    : Math.abs(fLab - fVen) / Math.abs(fVen) * 100;   // % of vendor value
+                return fDev <= fTol ? "O" : "N";
+            }
+
+            if (fEmpty(r.qualRes) || fEmpty(oVen.qualRes)) { return ""; }
+            return String(r.qualRes).trim().toUpperCase() === String(oVen.qualRes).trim().toUpperCase() ? "O" : "N";
         },
     });
 });
