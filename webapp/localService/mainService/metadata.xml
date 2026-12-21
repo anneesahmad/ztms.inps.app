@@ -59,7 +59,6 @@
                 <Property Name="transNo" Type="Edm.String" MaxLength="10" sap:display-format="UpperCase" sap:label="Transaction No"/>
                 <Property Name="truckReg" Type="Edm.String" MaxLength="20" sap:display-format="UpperCase" sap:label="Registration No" sap:quickinfo="Truck Registration No"/>
                 <Property Name="driverName" Type="Edm.String" MaxLength="40" sap:label="Driver Name" sap:quickinfo="Truck Driver Name"/>
-                <Property Name="supRemarks" Type="Edm.String" MaxLength="500" sap:display-format="UpperCase" sap:label="Decision Remarks"/>
                 <Property Name="action" Type="Edm.String" MaxLength="1" sap:display-format="UpperCase" sap:label="Character Length 1" sap:quickinfo="Character Field of Length 1"/>
                 <Property Name="totalSampleWt" Type="Edm.Decimal" Precision="13" Scale="3" sap:unit="wtUnit" sap:label="Sample Size" sap:quickinfo="Inspection Sample Size"/>
                 <Property Name="wtUnit" Type="Edm.String" MaxLength="3" sap:label="Base Unit of Measure" sap:quickinfo="Base Unit of Measure for Inspection Lot Quantity" sap:semantics="unit-of-measure"/>
@@ -68,6 +67,8 @@
                 <Property Name="inspDate" Type="Edm.DateTime" Precision="0" sap:display-format="Date" sap:label="UD Code Date" sap:quickinfo="System Date When Usage Decision Was Recorded"/>
                 <Property Name="inspTime" Type="Edm.Time" Precision="0" sap:label="Syst. Time" sap:quickinfo="System Time When Usage Decision Was Recorded"/>
                 <Property Name="inspUser" Type="Edm.String" MaxLength="12" sap:display-format="UpperCase" sap:label="UD Made By" sap:quickinfo="Person Who Made the Usage Decision"/>
+                <Property Name="supRemarks" Type="Edm.String" MaxLength="500" sap:display-format="UpperCase" sap:label="Decision Remarks"/>
+                <Property Name="fmRemarks" Type="Edm.String" MaxLength="500" sap:display-format="UpperCase" sap:label="Decision Remarks"/>
                 <Property Name="procStat" Type="Edm.String" MaxLength="1"/>
                 <Property Name="msg" Type="Edm.String" MaxLength="1000" sap:label="Text of length 1000" sap:heading=""/>
                 <NavigationProperty Name="to_inspLabRes" Relationship="ZTMS_INSP_SRV.assoc_4292B125C096C8FB32365A6BC8226206" FromRole="FromRole_assoc_4292B125C096C8FB32365A6BC8226206" ToRole="ToRole_assoc_4292B125C096C8FB32365A6BC8226206"/>
@@ -86,7 +87,7 @@
                 <Property Name="quanFlg" Type="Edm.String" MaxLength="1"/>
                 <Property Name="micText" Type="Edm.String" MaxLength="40" sap:label="Short Text"/>
                 <Property Name="opNo" Type="Edm.String" MaxLength="4" sap:display-format="UpperCase" sap:label="Activity" sap:quickinfo="Operation/Activity Number"/>
-                <Property Name="quanRes" Type="Edm.Double" sap:label="Mean Value" sap:quickinfo="Arithmetic Mean of Valid Measured Values"/>
+                <Property Name="quanRes" Type="Edm.Decimal" Precision="15" Scale="2"/>
                 <Property Name="upperVal" Type="Edm.Double" sap:label="Upper Specif. Limit" sap:quickinfo="Upper Specification Limit"/>
                 <Property Name="lowerVal" Type="Edm.Double" sap:label="Lower Specif. Limit" sap:quickinfo="Lower Specification Limit"/>
                 <Property Name="codeGroup" Type="Edm.String" MaxLength="8" sap:display-format="UpperCase" sap:label="Code group/sel. set" sap:quickinfo="Assigned Code Group or Selected Set"/>

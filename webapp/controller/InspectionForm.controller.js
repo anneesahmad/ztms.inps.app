@@ -18,7 +18,7 @@ sap.ui.define([
         onInit: function () {
             // payload = header fields + to_inspLabRes[] + to_inspVenRes[], exactly as received
             this.getView().setModel(new JSONModel({ to_inspLabRes: [], to_inspVenRes: [] }), "payload");
-            this.getView().setModel(new JSONModel({ remarks: "" }), "supModel");
+            this.getView().setModel(new JSONModel({ supRemarks: "", fmRemarks: "" }), "supModel");
 
             this.getOwnerComponent().getRouter()
                 .getRoute("RouteInspectionForm")
@@ -57,6 +57,7 @@ sap.ui.define([
 
             oView.getModel("payload").setData({ to_inspLabRes: [], to_inspVenRes: [] });
             oView.setBusy(true);
+            
 
             this._readEntity("/inspHead('" + sInspReq + "')", {
                 "$expand": "to_inspLabRes,to_inspVenRes"
@@ -90,6 +91,12 @@ sap.ui.define([
                         r.venDev = that._calcVenDev(r, oPayload.to_inspVenRes);
                     });
                     oView.getModel("payload").setData(oPayload);
+
+                    // prefill supervisor's textarea with the remarks already saved on the request
+                    oView.getModel("supModel").setData({
+                        supRemarks: oPayload.supRemarks || "",
+                        fmRemarks: ""
+                    });
                 })
                 .catch(function (oError) {
                     MessageBox.error("Failed to load inspection data: " + ((oError && oError.message) || ""));
@@ -109,7 +116,7 @@ sap.ui.define([
             this._sInspReq = sInspReq;
 
             this.getView().bindElement({ path: "/inspHead('" + sInspReq + "')" });
-            this.getView().getModel("supModel").setData({ remarks: "" });
+            this.getView().getModel("supModel").setData({ supRemarks: "", fmRemarks: "" });
 
             this._loadPayload(sInspReq);
         },
@@ -212,19 +219,20 @@ sap.ui.define([
                 delete o.qualError;
 
                 if (String(r.quanFlg || "").trim().toUpperCase() === "X") {
-                    o.quanRes = Number(r.quanRes);                // quantitative row
+                    o.quanRes = String(r.quanRes);                // quantitative row
                     o.qualRes = "";                               // not used
                 } else {
                     o.qualRes = r.qualRes || "";                  // qualitative row, code from value help
+                    o.quanRes = "0";                                     // not used
                 }
                 o.venDev = that._calcVenDev(r, oData.to_inspVenRes);   // "O" / "N" / ""
                 return o;
             });
 
-            oPayload.to_inspVenRes = (oData.to_inspVenRes || []).map(function (r) {
-                return Object.assign({}, r);                  // vendor rows exactly as received
-            });
-
+            // oPayload.to_inspVenRes = (oData.to_inspVenRes || []).map(function (r) {
+            //     return Object.assign({}, r);                  // vendor rows exactly as received
+            // });
+            oPayload.to_inspVenRes = [];
             return oPayload;
         },
         onSaveInspection: function () {
@@ -245,17 +253,23 @@ sap.ui.define([
             return new Promise(function (resolve) {
                 oView.setBusy(true);
                 oODataModel.create("/inspHead", oPayload, {
-                    success: function () {
+                    success: function (oData) {
+                        if (this._isProcError(oData)) {
+                            oView.setBusy(false);
+                            this._showProcError("Save failed", oData);
+                            resolve(false);
+                            return;
+                        }
+
                         // silent = called from Submit, which keeps the page busy and continues
                         if (bSilent) { resolve(true); return; }
 
                         MessageToast.show("Inspection saved");
 
-                        // the create response overwrites the cached header, so re-read it
                         var oBinding = oView.getElementBinding();
                         if (oBinding) { oBinding.refresh(true); }
 
-                       this._loadPayload(this._sInspReq);
+                        this._loadPayload(this._sInspReq);
                         resolve(true);
                     }.bind(this),
                     error: function (oError) {
@@ -299,6 +313,14 @@ sap.ui.define([
                 return (oError && oError.message) || "Request failed";
             }
         },
+        // procStat: "E" = error (adjust if your backend uses other codes)
+        _isProcError: function (oData) {
+            return !!oData && String(oData.procStat || "").trim().toUpperCase() === "E";
+        },
+
+        _showProcError: function (sTitle, oData) {
+            MessageBox.error(sTitle, { details: oData.msg || "" });
+        },
  
         onApprove: function () {
             this._supervisorAction("A", "Approve", true);
@@ -317,19 +339,19 @@ sap.ui.define([
         },
         // PM: accept / reject only (no return)
         onPMAccept: function () {
-            this._supervisorAction("A", "Accept", true);
+            this._pmAction("A", "Accept", true);
         },
 
         onPMReject: function () {
-            this._supervisorAction("R", "Reject", true);
+            this._pmAction("R", "Reject", true);
         },
-
         // sAction: A = accept, R = reject, V = revert
+       // sAction: A = accept, R = reject, V = revert
         _supervisorAction: function (sAction, sLabel, bRemarksRequired) {
             var oView = this.getView();
             var oODataModel = this.getOwnerComponent().getModel();
             var oRemarksInput = this.byId("supRemarksInput");
-            var sRemarks = (oView.getModel("supModel").getProperty("/remarks") || "").trim();
+            var sRemarks = (oView.getModel("supModel").getProperty("/supRemarks") || "").trim();
             var that = this;
 
             if (bRemarksRequired && !sRemarks) {
@@ -352,9 +374,60 @@ sap.ui.define([
                         action: sAction,
                         supRemarks: sRemarks
                     }, {
-                        success: function () {
+                        success: function (oData) {
                             oView.setBusy(false);
+                            if (that._isProcError(oData)) {
+                                that._showProcError(sLabel + " failed", oData);
+                                return;
+                            }
                             var mDone = { A: "approved", R: "rejected", V: "returned" };
+                            MessageToast.show("Inspection " + mDone[sAction]);
+                            that.onNavBack();   // list reloads on route match
+                        },
+                        error: function (oError) {
+                            oView.setBusy(false);
+                            MessageBox.error(that._getErrorMessage(oError));
+                        }
+                    });
+                }
+            });
+        },
+
+        // sAction: A = accept, R = reject
+        _pmAction: function (sAction, sLabel, bRemarksRequired) {
+            var oView = this.getView();
+            var oODataModel = this.getOwnerComponent().getModel();
+            var oRemarksInput = this.byId("fmRemarksInput");
+            var sRemarks = (oView.getModel("supModel").getProperty("/fmRemarks") || "").trim();
+            var that = this;
+
+            if (bRemarksRequired && !sRemarks) {
+                oRemarksInput.setValueState("Error");
+                oRemarksInput.setValueStateText("Remarks are required to " + sLabel.toLowerCase());
+                oRemarksInput.focus();
+                MessageToast.show("Please enter Factory Manager Remarks");
+                return;
+            }
+
+            MessageBox.confirm(sLabel + " inspection request " + this._sInspReq + "?", {
+                actions: [sLabel, MessageBox.Action.CANCEL],
+                emphasizedAction: sLabel,
+                onClose: function (sBtn) {
+                    if (sBtn !== sLabel) { return; }
+
+                    oView.setBusy(true);
+                    oODataModel.create("/inspHead", {
+                        inspReq: that._sInspReq,
+                        action: sAction,
+                        fmRemarks: sRemarks
+                    }, {
+                        success: function (oData) {
+                            oView.setBusy(false);
+                            if (that._isProcError(oData)) {
+                                that._showProcError(sLabel + " failed", oData);
+                                return;
+                            }
+                            var mDone = { A: "accepted", R: "rejected" };
                             MessageToast.show("Inspection " + mDone[sAction]);
                             that.onNavBack();   // list reloads on route match
                         },

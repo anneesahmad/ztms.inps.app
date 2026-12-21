@@ -123,16 +123,28 @@
                             id="vennametext"
                             text="{vendorName}"
                         />
+                        <!-- Supervisor / PM: type remarks -->
+                      <!-- Saved supervisor remarks (read-only): QC after a return, PM, and supervisor on resubmission -->
                         <Label
                             id="supremarksform"
                             text="Supervisor Remarks"
-                            visible="{= ${appMode>/isSupervisor} || ${appMode>/isPM} || (${appMode>/isQC} &amp;&amp; (${status} === 'V' || ${statusText} === 'Reverted')) }"
+                            visible="{= (${appMode>/isQC} &amp;&amp; (${status} === 'V' || ${statusText} === 'Reverted')) || ((${appMode>/isSupervisor} || ${appMode>/isPM}) &amp;&amp; !!${payload>supRemarks}) }"
+                        />
+                        <Text
+                            id="supremarkstext"
+                            text="{supRemarks}"
+                            visible="{= (${appMode>/isQC} &amp;&amp; (${status} === 'V' || ${statusText} === 'Reverted')) || ((${appMode>/isSupervisor} || ${appMode>/isPM}) &amp;&amp; !!${payload>supRemarks}) }"
                         />
 
-                        <!-- Supervisor types the remarks here -->
+                        <!-- Supervisor: new remarks -->
+                        <Label
+                            id="supremarksnewlabel"
+                            text="Supervisor Remarks"
+                            visible="{appMode>/isSupervisor}"
+                        />
                         <TextArea
                             id="supRemarksInput"
-                            value="{supModel>/remarks}"
+                            value="{supModel>/supRemarks}"
                             rows="2"
                             maxLength="500"
                             placeholder="Enter remarks"
@@ -140,22 +152,22 @@
                             liveChange=".onSupRemarksLiveChange"
                         />
 
-                        <!-- QC users only read the supervisor's remarks (e.g. after a return/reject) -->
-                        <!-- <Text
-                            id="supremarkstext"
-                            text="{supRemarks}"
-                            visible="{= ${appMode>/isQC} &amp;&amp; !!${supRemarks} }"
-                        /> -->
-                        <!-- <Text
-                            id="supremarkstext"
-                            text="{supRemarks}"
-                            visible="{= ${appMode>/isSupervisor} || ${appMode>/isPM} }"
-                        /> -->
-                        <Text
-                            id="supremarkstext"
-                            text="{supRemarks}"
-                            visible="{= ${appMode>/isQC} &amp;&amp; (${status} === 'V' || ${statusText} === 'Reverted') }"
+                        <!-- Factory Manager / PM remarks -->
+                        <Label
+                            id="fmremarksform"
+                            text="Factory Manager Remarks"
+                            visible="{appMode>/isPM}"
                         />
+                        <TextArea
+                            id="fmRemarksInput"
+                            value="{supModel>/fmRemarks}"
+                            rows="2"
+                            maxLength="500"
+                            placeholder="Enter remarks"
+                            visible="{appMode>/isPM}"
+                            liveChange=".onSupRemarksLiveChange"
+                        />
+
                     </f:content>
                 </f:SimpleForm>
 
