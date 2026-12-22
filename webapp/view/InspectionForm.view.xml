@@ -124,7 +124,7 @@
                             text="{vendorName}"
                         />
                         <!-- Supervisor / PM: type remarks -->
-                      <!-- Saved supervisor remarks (read-only): QC after a return, PM, and supervisor on resubmission -->
+                        <!-- Saved supervisor remarks (read-only): QC after a return, PM, and supervisor on resubmission -->
                         <Label
                             id="supremarksform"
                             text="Supervisor Remarks"
@@ -167,7 +167,6 @@
                             visible="{appMode>/isPM}"
                             liveChange=".onSupRemarksLiveChange"
                         />
-
                     </f:content>
                 </f:SimpleForm>
 
@@ -205,9 +204,21 @@
                                         text="Sr#"
                                     />
                                 </Column>
-                                <Column id="resCharCol">
+                                <Column
+                                    id="resCharCol"
+                                    visible="{= !${appMode>/isSupervisor} &amp;&amp; !${appMode>/isPM} }"
+                                >
                                     <Text
                                         id="resCharTxt"
+                                        text="Inspection Characteristics"
+                                    />
+                                </Column>
+                                <Column
+                                    id="resCharAllCol"
+                                    visible="{= ${appMode>/isSupervisor} || ${appMode>/isPM} }"
+                                >
+                                    <Text
+                                        id="resCharAllTxt"
                                         text="Inspection Characteristics"
                                     />
                                 </Column>
@@ -293,6 +304,10 @@
                                         <Text
                                             id="resCharFld"
                                             text="{payload>micCode} - {payload>micText}"
+                                        />
+                                        <Text
+                                            id="resCharAllFld"
+                                            text="{path: 'payload>micCode', formatter: '.formatCharAll'}"
                                         />
 
                                         <Text

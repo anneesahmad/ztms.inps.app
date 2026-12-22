@@ -17,7 +17,7 @@ sap.ui.define([
 
         onInit: function () {
             // payload = header fields + to_inspLabRes[] + to_inspVenRes[], exactly as received
-            this.getView().setModel(new JSONModel({ to_inspLabRes: [], to_inspVenRes: [] }), "payload");
+            this.getView().setModel(new JSONModel({ to_inspLabRes: [], to_inspLabResAll: [], to_inspVenRes: [] }), "payload");
             this.getView().setModel(new JSONModel({ supRemarks: "", fmRemarks: "" }), "supModel");
 
             this.getOwnerComponent().getRouter()
@@ -55,13 +55,13 @@ sap.ui.define([
             var oView = this.getView();
             var that = this;
 
-            oView.getModel("payload").setData({ to_inspLabRes: [], to_inspVenRes: [] });
+            oView.getModel("payload").setData({ to_inspLabRes: [], to_inspLabResAll: [], to_inspVenRes: [] });
             oView.setBusy(true);
             
 
-            this._readEntity("/inspHead('" + sInspReq + "')", {
-                "$expand": "to_inspLabRes,to_inspVenRes"
-            })
+                this._readEntity("/inspHead('" + sInspReq + "')", {
+                    "$expand": "to_inspLabRes,to_inspLabResAll,to_inspVenRes"
+                })
                 .then(function (oData) {
                     var oPayload = that._clean(oData);
                     oPayload.to_inspLabRes = ((oData.to_inspLabRes && oData.to_inspLabRes.results) || [])
@@ -73,6 +73,16 @@ sap.ui.define([
                             return r;
                         })
                         .sort(function (x, y) { return x.micSeq.localeCompare(y.micSeq); });
+
+                    oPayload.to_inspLabResAll = ((oData.to_inspLabResAll && oData.to_inspLabResAll.results) || [])
+                        .map(function (o) {
+                            var r = that._clean(o);
+                            r.quanRes = that._num(r.quanRes);
+                            r.upperVal = that._num(r.upperVal);
+                            r.lowerVal = that._num(r.lowerVal);
+                            return r;
+                        })
+                        .sort(function (x, y) { return x.micSeq.localeCompare(y.micSeq); });    
 
                     oPayload.to_inspVenRes = ((oData.to_inspVenRes && oData.to_inspVenRes.results) || [])
                         .map(function (o) {
@@ -133,6 +143,16 @@ sap.ui.define([
             });
 
             return aVals.join(", ");
+        },
+        // Characteristic(s) from to_inspLabResAll for the row's micCode (SUP / PM column)
+        formatCharAll: function (sMicCode) {
+            var aAll = this.getView().getModel("payload").getProperty("/to_inspLabResAll") || [];
+            var sCode = String(sMicCode || "").trim().toUpperCase();
+            return aAll.filter(function (o) {
+                return String(o.micCode || "").trim().toUpperCase() === sCode;
+            }).map(function (o) {
+                return o.micCode + " - " + o.micText;
+            }).join(", ");
         },
 
         // _validateResults: function () {
@@ -206,7 +226,7 @@ sap.ui.define([
             var oPayload = Object.assign({}, oData);          // header fields as received
 
             oPayload.action = "";                             // blank = save
-
+            delete oPayload.to_inspLabResAll;  
             // oPayload.to_inspLabRes = (oData.to_inspLabRes || []).map(function (r) {
             //     var o = Object.assign({}, r);
             //     delete o.qcError;                             // UI-only flag

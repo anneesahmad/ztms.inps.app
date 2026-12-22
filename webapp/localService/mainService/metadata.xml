@@ -72,6 +72,7 @@
                 <Property Name="procStat" Type="Edm.String" MaxLength="1"/>
                 <Property Name="msg" Type="Edm.String" MaxLength="1000" sap:label="Text of length 1000" sap:heading=""/>
                 <NavigationProperty Name="to_inspLabRes" Relationship="ZTMS_INSP_SRV.assoc_4292B125C096C8FB32365A6BC8226206" FromRole="FromRole_assoc_4292B125C096C8FB32365A6BC8226206" ToRole="ToRole_assoc_4292B125C096C8FB32365A6BC8226206"/>
+                <NavigationProperty Name="to_inspLabResAll" Relationship="ZTMS_INSP_SRV.assoc_D3B10BF6EA57BC94A8EFA0839A7E9F35" FromRole="FromRole_assoc_D3B10BF6EA57BC94A8EFA0839A7E9F35" ToRole="ToRole_assoc_D3B10BF6EA57BC94A8EFA0839A7E9F35"/>
                 <NavigationProperty Name="to_inspVenRes" Relationship="ZTMS_INSP_SRV.assoc_5830C8DC00804604C6A78C37A5F5554E" FromRole="FromRole_assoc_5830C8DC00804604C6A78C37A5F5554E" ToRole="ToRole_assoc_5830C8DC00804604C6A78C37A5F5554E"/>
             </EntityType>
             <EntityType Name="inspResultsType" sap:label="CDS View for Truck Management Inspection Results" sap:content-version="1">
@@ -96,6 +97,7 @@
                 <Property Name="qualRes" Type="Edm.String" MaxLength="4" sap:display-format="UpperCase" sap:label="Code"/>
                 <Property Name="qualResText" Type="Edm.String" MaxLength="40" sap:label="Short Text for Code"/>
                 <Property Name="tolerance" Type="Edm.Decimal" Precision="5" Scale="2"/>
+                <Property Name="formulaCalc" Type="Edm.String" MaxLength="1" sap:display-format="UpperCase" sap:label="Calculate Formula" sap:quickinfo="Check and Calculate Formula in QM"/>
                 <Property Name="workID" Type="Edm.String" MaxLength="8" sap:display-format="NonNegative" sap:label="Object ID" sap:quickinfo="Object ID of the resource"/>
                 <Property Name="workCenter" Type="Edm.String" MaxLength="8" sap:display-format="UpperCase" sap:label="Work Center"/>
             </EntityType>
@@ -113,6 +115,10 @@
                 <Property Name="kurztext" Type="Edm.String" MaxLength="40" sap:label="Short Text for Code"/>
                 <Property Name="katalogart" Type="Edm.String" MaxLength="1" sap:display-format="UpperCase" sap:label="Catalog"/>
             </EntityType>
+            <Association Name="assoc_D3B10BF6EA57BC94A8EFA0839A7E9F35" sap:content-version="1">
+                <End Type="ZTMS_INSP_SRV.inspHeadType" Multiplicity="1" Role="FromRole_assoc_D3B10BF6EA57BC94A8EFA0839A7E9F35"/>
+                <End Type="ZTMS_INSP_SRV.inspResultsType" Multiplicity="*" Role="ToRole_assoc_D3B10BF6EA57BC94A8EFA0839A7E9F35"/>
+            </Association>
             <Association Name="assoc_5830C8DC00804604C6A78C37A5F5554E" sap:content-version="1">
                 <End Type="ZTMS_INSP_SRV.inspHeadType" Multiplicity="1" Role="FromRole_assoc_5830C8DC00804604C6A78C37A5F5554E"/>
                 <End Type="ZTMS_INSP_SRV.inspResultsType" Multiplicity="*" Role="ToRole_assoc_5830C8DC00804604C6A78C37A5F5554E"/>
@@ -126,6 +132,10 @@
                 <EntitySet Name="inspHead" EntityType="ZTMS_INSP_SRV.inspHeadType" sap:creatable="false" sap:updatable="false" sap:deletable="false" sap:content-version="1"/>
                 <EntitySet Name="inspResults" EntityType="ZTMS_INSP_SRV.inspResultsType" sap:creatable="false" sap:updatable="false" sap:deletable="false" sap:content-version="1"/>
                 <EntitySet Name="qualMICCodeVH" EntityType="ZTMS_INSP_SRV.qualMICCodeVHType" sap:creatable="false" sap:updatable="false" sap:deletable="false" sap:content-version="1"/>
+                <AssociationSet Name="assoc_D3B10BF6EA57BC94A8EFA0839A7E9F35" Association="ZTMS_INSP_SRV.assoc_D3B10BF6EA57BC94A8EFA0839A7E9F35" sap:creatable="false" sap:updatable="false" sap:deletable="false" sap:content-version="1">
+                    <End EntitySet="inspHead" Role="FromRole_assoc_D3B10BF6EA57BC94A8EFA0839A7E9F35"/>
+                    <End EntitySet="inspResults" Role="ToRole_assoc_D3B10BF6EA57BC94A8EFA0839A7E9F35"/>
+                </AssociationSet>
                 <AssociationSet Name="assoc_5830C8DC00804604C6A78C37A5F5554E" Association="ZTMS_INSP_SRV.assoc_5830C8DC00804604C6A78C37A5F5554E" sap:creatable="false" sap:updatable="false" sap:deletable="false" sap:content-version="1">
                     <End EntitySet="inspHead" Role="FromRole_assoc_5830C8DC00804604C6A78C37A5F5554E"/>
                     <End EntitySet="inspResults" Role="ToRole_assoc_5830C8DC00804604C6A78C37A5F5554E"/>
