@@ -19,7 +19,7 @@
                 <f:heading>
                     <Title
                         id="_IDGenTitle"
-                        text="TMS Inspection Requests"
+                        text="{= ${appMode>/isSupervisor} ? 'Quality Manager Inspection Requests' : (${appMode>/isPM} ? 'Factory Manager Inspection Requests' : 'TMS Inspection Requests') }"
                     />
                 </f:heading>
 

@@ -26,7 +26,7 @@ sap.ui.define([
                 UIComponent.prototype.init.apply(this, arguments);
 
                 var mParams = (this.getComponentData() && this.getComponentData().startupParameters) || {};
-                var sRole = (mParams.role && mParams.role[0]) || "QC";   // default = QC user
+                var sRole = (mParams.role && mParams.role[0]) || "PM";   // default = QC user
 
                 this.setModel(new JSONModel({
                     role: sRole,

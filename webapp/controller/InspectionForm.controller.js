@@ -17,7 +17,7 @@ sap.ui.define([
 
         onInit: function () {
             // payload = header fields + to_inspLabRes[] + to_inspVenRes[], exactly as received
-            this.getView().setModel(new JSONModel({ to_inspLabRes: [], to_inspLabResAll: [], to_inspVenRes: [] }), "payload");
+            this.getView().setModel(new JSONModel({ to_inspLabRes: [], to_inspVenRes: [] }), "payload");
             this.getView().setModel(new JSONModel({ supRemarks: "", fmRemarks: "" }), "supModel");
 
             this.getOwnerComponent().getRouter()
@@ -55,13 +55,15 @@ sap.ui.define([
             var oView = this.getView();
             var that = this;
 
-            oView.getModel("payload").setData({ to_inspLabRes: [], to_inspLabResAll: [], to_inspVenRes: [] });
+            oView.getModel("payload").setData({ to_inspLabRes: [], to_inspVenRes: [] });
             oView.setBusy(true);
             
 
-                this._readEntity("/inspHead('" + sInspReq + "')", {
-                    "$expand": "to_inspLabRes,to_inspLabResAll,to_inspVenRes"
-                })
+            var sExpand = "to_inspLabRes,to_inspVenRes" + (this._isSupPM() ? ",to_inspLabResAll" : "");
+
+            this._readEntity("/inspHead('" + sInspReq + "')", {
+                "$expand": sExpand
+            })
                 .then(function (oData) {
                     var oPayload = that._clean(oData);
                     oPayload.to_inspLabRes = ((oData.to_inspLabRes && oData.to_inspLabRes.results) || [])
@@ -73,16 +75,6 @@ sap.ui.define([
                             return r;
                         })
                         .sort(function (x, y) { return x.micSeq.localeCompare(y.micSeq); });
-
-                    oPayload.to_inspLabResAll = ((oData.to_inspLabResAll && oData.to_inspLabResAll.results) || [])
-                        .map(function (o) {
-                            var r = that._clean(o);
-                            r.quanRes = that._num(r.quanRes);
-                            r.upperVal = that._num(r.upperVal);
-                            r.lowerVal = that._num(r.lowerVal);
-                            return r;
-                        })
-                        .sort(function (x, y) { return x.micSeq.localeCompare(y.micSeq); });    
 
                     oPayload.to_inspVenRes = ((oData.to_inspVenRes && oData.to_inspVenRes.results) || [])
                         .map(function (o) {
@@ -100,6 +92,7 @@ sap.ui.define([
                     oPayload.to_inspLabRes.forEach(function (r) {
                         r.venDev = that._calcVenDev(r, oPayload.to_inspVenRes);
                     });
+                    if (that._isSupPM()) { that._setSupPmResults(oData, oPayload); }
                     oView.getModel("payload").setData(oPayload);
 
                     // prefill supervisor's textarea with the remarks already saved on the request
@@ -120,6 +113,44 @@ sap.ui.define([
             var n = Number(v);
             return isNaN(n) ? v : Number(n.toFixed(2));   // up to 2 decimals: 6.65, 500, 42.5, 0.15
         },
+        _isSupPM: function () {
+            var oMode = this.getOwnerComponent().getModel("appMode");
+            return !!(oMode.getProperty("/isSupervisor") || oMode.getProperty("/isPM"));
+        },
+
+        // SUP / PM only: shape to_inspLabResAll exactly like to_inspLabRes
+        _setSupPmResults: function (oData, oPayload) {
+            var that = this;
+            oPayload.to_inspLabResAll = ((oData.to_inspLabResAll && oData.to_inspLabResAll.results) || [])
+                .map(function (o) {
+                    var r = that._clean(o);
+                    r.quanRes = that._num(r.quanRes);
+                    r.upperVal = that._num(r.upperVal);
+                    r.lowerVal = that._num(r.lowerVal);
+                    return r;
+                })
+                .sort(function (x, y) { return x.micSeq.localeCompare(y.micSeq); });
+
+            oPayload.to_inspLabResAll.forEach(function (r) {
+                r.venDev = that._calcVenDev(r, oPayload.to_inspVenRes);
+            });
+        },
+
+        // SUP / PM only: load the results table fragment once and put it in the page
+        _loadSupPmResultsTable: function () {
+            if (!this._isSupPM()) { return; }
+            if (!this._pSupPmTable) {
+                this._pSupPmTable = Fragment.load({
+                    id: this.getView().getId(),
+                    name: "zfiori.ztms.inps.app.fragments.InspectionResultsSupPM",
+                    controller: this
+                }).then(function (oTable) {
+                    this.byId("supPmResultsBox").addItem(oTable);
+                    return oTable;
+                }.bind(this));
+            }
+            return this._pSupPmTable;
+        },
 
         _onRouteMatched: function (oEvent) {
             var sInspReq = oEvent.getParameter("arguments").inspReq;
@@ -127,7 +158,8 @@ sap.ui.define([
 
             this.getView().bindElement({ path: "/inspHead('" + sInspReq + "')" });
             this.getView().getModel("supModel").setData({ supRemarks: "", fmRemarks: "" });
-
+            
+            this._loadSupPmResultsTable();
             this._loadPayload(sInspReq);
         },
         
@@ -143,16 +175,6 @@ sap.ui.define([
             });
 
             return aVals.join(", ");
-        },
-        // Characteristic(s) from to_inspLabResAll for the row's micCode (SUP / PM column)
-        formatCharAll: function (sMicCode) {
-            var aAll = this.getView().getModel("payload").getProperty("/to_inspLabResAll") || [];
-            var sCode = String(sMicCode || "").trim().toUpperCase();
-            return aAll.filter(function (o) {
-                return String(o.micCode || "").trim().toUpperCase() === sCode;
-            }).map(function (o) {
-                return o.micCode + " - " + o.micText;
-            }).join(", ");
         },
 
         // _validateResults: function () {
@@ -226,7 +248,8 @@ sap.ui.define([
             var oPayload = Object.assign({}, oData);          // header fields as received
 
             oPayload.action = "";                             // blank = save
-            delete oPayload.to_inspLabResAll;  
+            delete oPayload.to_inspLabResAll;
+
             // oPayload.to_inspLabRes = (oData.to_inspLabRes || []).map(function (r) {
             //     var o = Object.assign({}, r);
             //     delete o.qcError;                             // UI-only flag

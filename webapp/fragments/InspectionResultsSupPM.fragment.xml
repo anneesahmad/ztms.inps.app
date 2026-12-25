@@ -1,0 +1,78 @@
+<core:FragmentDefinition
+    xmlns="sap.m"
+    xmlns:core="sap.ui.core"
+    xmlns:f="sap.ui.layout.form"
+>
+    <f:SimpleForm
+        id="SimpleFormSupPmResults"
+        width="auto"
+        class="sapUiSmallMargin"
+    >
+        <f:content>
+            <Table
+                id="supPmResultsTable"
+                items="{payload>/to_inspLabResAll}"
+                width="100%"
+                growing="true"
+                growingThreshold="100"
+                class="sapUiSmallMarginTop"
+            >
+                <headerToolbar>
+                    <OverflowToolbar id="supPmResultsTool">
+                        <Title id="supPmResultsTitle" text="Inspection Results" level="H5" />
+                    </OverflowToolbar>
+                </headerToolbar>
+
+                <columns>
+                    <Column id="spSrCol" width="5rem"><Text id="spSrTxt" text="Sr#" /></Column>
+                    <Column id="spCharCol"><Text id="spCharTxt" text="Inspection Characteristics" /></Column>
+                    <Column id="spVendorCol"><Text id="spVendorTxt" text="Vendor Quan Results" /></Column>
+                    <Column id="spVendorQualCol"><Text id="spVendorQualTxt" text="Vendor Qual Results" /></Column>
+                    <Column id="spTypeCol"><Text id="spTypeTxt" text="Type" /></Column>
+                    <Column id="spLowerCol"><Text id="spLowerTxt" text="Lower Limit" /></Column>
+                    <Column id="spUpperCol"><Text id="spUpperTxt" text="Upper Limit" /></Column>
+                    <Column id="spQcCol"><Text id="spQcTxt" text="QC Result Quantitative" /></Column>
+                    <Column id="spQualCol"><Text id="spQualTxt" text="QC Result Qualitative" /></Column>
+                    <Column id="spValuationCol"><Text id="spValuationTxt" text="Valuation" /></Column>
+                    <Column id="spDevCol"><Text id="spDevTxt" text="Vendor Deviation" /></Column>
+                </columns>
+
+                <items>
+                    <ColumnListItem id="spItem">
+                        <cells>
+                            <Text id="spSrFld" text="{payload>micSeq}" />
+                            <Text id="spCharFld" text="{payload>micCode} - {payload>micText}" />
+
+                            <!-- vendor columns: unchanged, still from to_inspVenRes -->
+                            <Text id="spVendorFld" text="{path: 'payload>micCode', formatter: '.formatVendor'}" />
+                            <Text id="spVendorQualFld" text="{path: 'payload>micCode', formatter: '.formatVendorQual'}" />
+
+                            <Text id="spTypeFld" text="{= ${payload>quanFlg} === 'X' ? 'Quantitative' : 'Qualitative' }" />
+                            <Text id="spLowerFld" text="{payload>lowerVal}" />
+                            <Text id="spUpperFld" text="{payload>upperVal}" />
+
+                            <Text id="spQcFld" text="{payload>quanRes}" />
+                            <Text
+                                id="spQualFld"
+                                text="{= ${payload>quanFlg} !== 'X' ? (${payload>qualRes} + (${payload>qualResText} ? ' (' + ${payload>qualResText} + ')' : '')) : '' }"
+                            />
+
+                            <ObjectStatus
+                                id="spValuationFld"
+                                text="{= ${payload>valuation} === 'A' ? 'Accepted' : (${payload>valuation} ? 'Failed' : 'Pending') }"
+                                icon="{= ${payload>valuation} === 'A' ? 'sap-icon://accept' : (${payload>valuation} ? 'sap-icon://decline' : 'sap-icon://pending') }"
+                                state="{= ${payload>valuation} === 'A' ? 'Success' : (${payload>valuation} ? 'Error' : 'None') }"
+                            />
+                            <ObjectStatus
+                                id="spDevFld"
+                                text="{= ${payload>venDev} === 'O' ? 'OK' : (${payload>venDev} === 'N' ? 'Not OK' : '') }"
+                                icon="{= ${payload>venDev} === 'O' ? 'sap-icon://accept' : (${payload>venDev} === 'N' ? 'sap-icon://decline' : '') }"
+                                state="{= ${payload>venDev} === 'O' ? 'Success' : (${payload>venDev} === 'N' ? 'Error' : 'None') }"
+                            />
+                        </cells>
+                    </ColumnListItem>
+                </items>
+            </Table>
+        </f:content>
+    </f:SimpleForm>
+</core:FragmentDefinition>
